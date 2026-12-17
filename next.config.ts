@@ -6,6 +6,7 @@ const bundleAnalyzer =
   process.env.ANALYZE === "true" ? require("@next/bundle-analyzer") : undefined;
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["three"],
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

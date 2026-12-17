@@ -2,18 +2,30 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
 import { LoadingScreen } from "@/components/LoadingScreen";
-import { Outfit, Space_Grotesk } from "next/font/google";
+import { SmoothScrollProvider } from "@/components/SmoothScrollProvider";
+import { ScrollProgress } from "@/components/ScrollProgress";
+import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 
-const outfit = Outfit({
+const fraunces = Fraunces({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-outfit",
+  style: ["normal", "italic"],
+  preload: false,
+  variable: "--font-fraunces",
 });
 
-const spaceGrotesk = Space_Grotesk({
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-space",
+  preload: false,
+  variable: "--font-jakarta",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-mono",
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.helmiafandi.web.id";
@@ -83,7 +95,6 @@ export const metadata: Metadata = {
   },
 };
 
-// Eksplisit izinkan zoom browser (Ctrl+/-)
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -144,7 +155,8 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${outfit.className} ${spaceGrotesk.className}`}
+      className={`${fraunces.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      style={{ position: "relative" }}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
@@ -159,8 +171,12 @@ export default function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
-        <LoadingScreen />
-        <Providers>{children}</Providers>
+        <Providers>
+          <SmoothScrollProvider />
+          <ScrollProgress />
+          <LoadingScreen />
+          {children}
+        </Providers>
       </body>
     </html>
   );

@@ -1,143 +1,328 @@
-'use client'
+"use client";
 
-import { m } from 'framer-motion'
-import { containerVariants, itemRevealRight } from '@/lib/motion'
-import { useLang } from '@/contexts/LangContext'
-import { translations } from '@/lib/i18n'
-import { formatDate } from '@/lib/utils'
-import { Briefcase, MapPin, Calendar } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useRef, useEffect } from "react";
+import { m } from "framer-motion";
+import { useLang } from "@/contexts/LangContext";
+import { formatDate } from "@/lib/utils";
+import { Briefcase, MapPin, Calendar } from "lucide-react";
 
 interface Experience {
-  id: string; title_en: string; title_id: string
-  company: string; location?: string | null
-  start_date: string | Date; end_date?: string | Date | null
-  description_en: string; description_id: string
+  id: string;
+  title_en: string;
+  title_id: string;
+  company: string;
+  location?: string | null;
+  start_date: string | Date;
+  end_date?: string | Date | null;
+  description_en: string;
+  description_id: string;
 }
 
 const DEFAULT_EXPERIENCES: Experience[] = [
-  { id: '1', title_en: 'Full-Stack Developer', title_id: 'Pengembang Full-Stack', company: 'Freelance', location: 'Remote', start_date: '2023-01-01', end_date: null, description_en: 'Building custom web applications and CMS systems for clients across Indonesia. Specialized in Next.js, PostgreSQL, and modern UI development.', description_id: 'Membangun aplikasi web dan sistem CMS khusus untuk klien di seluruh Indonesia.' },
-  { id: '2', title_en: 'Frontend Developer', title_id: 'Pengembang Frontend', company: 'Duta Solusi', location: 'Jakarta, Indonesia', start_date: '2021-06-01', end_date: '2022-12-01', description_en: 'Developed and maintained frontend for company products using React and Vue.js.', description_id: 'Mengembangkan dan memelihara frontend produk perusahaan menggunakan React dan Vue.js.' },
-  { id: '3', title_en: 'Junior Web Developer', title_id: 'Pengembang Web Junior', company: 'Startup Digital', location: 'Bandung, Indonesia', start_date: '2020-01-01', end_date: '2021-05-01', description_en: 'Started career building WordPress and PHP-based websites. Learned modern JavaScript frameworks.', description_id: 'Memulai karir membangun website berbasis WordPress dan PHP.' },
-]
+  {
+    id: "1",
+    title_en: "Full-Stack Developer",
+    title_id: "Pengembang Full-Stack",
+    company: "Freelance",
+    location: "Remote",
+    start_date: "2023-01-01",
+    end_date: null,
+    description_en:
+      "Building custom web applications, PWAs, and POS systems for clients across Indonesia. Specialized in Next.js, PostgreSQL, and modern UI engineering.",
+    description_id:
+      "Membangun aplikasi web custom, PWA, dan sistem POS untuk klien di seluruh Indonesia menggunakan Next.js, PostgreSQL, dan antarmuka modern.",
+  },
+  {
+    id: "2",
+    title_en: "Frontend Developer",
+    title_id: "Pengembang Frontend",
+    company: "Duta Solusi",
+    location: "Jakarta, Indonesia",
+    start_date: "2021-06-01",
+    end_date: "2022-12-01",
+    description_en:
+      "Developed and maintained frontend architectures for company products using React and Vue.js.",
+    description_id:
+      "Mengembangkan dan memelihara arsitektur frontend produk perusahaan menggunakan React dan Vue.js.",
+  },
+  {
+    id: "3",
+    title_en: "Junior Web Developer",
+    title_id: "Pengembang Web Junior",
+    company: "Startup Digital",
+    location: "Bandung, Indonesia",
+    start_date: "2020-01-01",
+    end_date: "2021-05-01",
+    description_en:
+      "Started career building responsive company portals and custom PHP/JavaScript web solutions.",
+    description_id:
+      "Memulai karir membangun portal perusahaan responsif serta solusi web berbasis PHP dan JavaScript.",
+  },
+];
 
 export function ExperienceSection({ data }: { data?: Experience[] | null }) {
-  const { lang: clientLang, t: clientT } = useLang()
-  const [mounted, setMounted] = useState(false)
+  const { lang, t } = useLang();
+  const spineRef = useRef<HTMLDivElement>(null);
+  const beamRef = useRef<HTMLDivElement>(null);
+  const experiences = data && data.length > 0 ? data : DEFAULT_EXPERIENCES;
 
   useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  const lang = mounted ? clientLang : 'id'
-  const t = mounted ? clientT : translations.id
-
-  const experiences = (data && data.length > 0) ? data : DEFAULT_EXPERIENCES
+    let rafId = 0;
+    const updateBeam = () => {
+      rafId = 0;
+      const spine = spineRef.current;
+      const beam = beamRef.current;
+      if (!spine || !beam) return;
+      const rect = spine.getBoundingClientRect();
+      const vh = Math.max(window.innerHeight, 1);
+      const start = vh * 0.78;
+      const end = vh * 0.65;
+      const total = Math.max(rect.height + (start - end), 1);
+      const progress = Math.min(1, Math.max(0, (start - rect.top) / total));
+      beam.style.transform = `scaleY(${progress})`;
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateBeam);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    updateBeam();
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   return (
-    <section id="experience" className="section" style={{ background: 'var(--bg)' }}>
+    <section id="experience" className="section">
       <div className="container">
-        <m.div className="section-header"
-          initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        {/* Chapter Header Bar */}
+        <div className="chapter-bar">
+          <div className="chapter-kicker">
+            <span className="chapter-dot" />
+            <span>{t.experience.kicker}</span>
+          </div>
+          <span className="chapter-index">{t.experience.chapter}</span>
+        </div>
+
+        {/* Heading */}
+        <m.h2
+          className="editorial-heading"
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
+          style={{ marginBottom: "clamp(36px, 5vw, 56px)" }}
         >
-          <span className="section-subtitle">{t.experience.subtitle}</span>
-          <h2 className="section-title">{t.experience.title}</h2>
-        </m.div>
+          {t.experience.title}
+          <span className="editorial-heading-muted">
+            {t.experience.title_muted}
+          </span>
+        </m.h2>
 
-        <m.div
-          {...(mounted ? {
-            variants: containerVariants,
-            initial: "hidden",
-            whileInView: "show",
-            viewport: { once: true, margin: "-60px" }
-          } : {})}
-          style={{ maxWidth: 800, margin: '0 auto', position: 'relative' }}
+        {/* 3D Depth Career Spine */}
+        <div
+          ref={spineRef}
+          className="perspective-stage"
+          style={{ maxWidth: 880, margin: "0 auto", position: "relative" }}
         >
-          {/* Animated gradient timeline line */}
-          <div style={{
-            position: 'absolute', left: 19, top: 0, bottom: 0,
-            width: 2, 
-            background: 'linear-gradient(to bottom, var(--accent), var(--accent-2), var(--accent-3))',
-            borderRadius: '9999px'
-          }} />
+          {/* Base rail */}
+          <div
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: 19,
+              top: 12,
+              bottom: 12,
+              width: 2,
+              background: "var(--border)",
+              borderRadius: 999,
+            }}
+          />
 
-          {experiences.map((exp, i) => {
-            const title = lang === 'en' ? exp.title_en : exp.title_id
-            const desc  = lang === 'en' ? exp.description_en : exp.description_id
-            const start = formatDate(exp.start_date)
-            const end   = exp.end_date ? formatDate(exp.end_date) : t.experience.present
+          {/* Clean hairline progress line */}
+          <div
+            ref={beamRef}
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: 19,
+              top: 12,
+              bottom: 12,
+              width: 2,
+              transformOrigin: "top center",
+              transform: "scaleY(0)",
+              background: "var(--accent)",
+              borderRadius: 999,
+              willChange: "transform",
+            }}
+          />
 
-            return (
-              <m.div
-                key={exp.id}
-                {...(mounted ? { variants: itemRevealRight } : {})}
-                style={{ display: 'flex', gap: 28, marginBottom: 20 }}
-              >
-                {/* Timeline dot with company icon */}
-                <div style={{ flexShrink: 0, paddingTop: 18, position: 'relative', zIndex: 1 }}>
-                  <div style={{
-                    width: 40, height: 40, borderRadius: '50%',
-                    background: !exp.end_date ? 'linear-gradient(135deg, var(--accent), var(--accent-2))' : 'var(--surface-2)',
-                    border: `2px solid ${!exp.end_date ? 'var(--accent)' : 'var(--border)'}`,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    boxShadow: !exp.end_date ? '0 4px 12px rgba(20,184,166,0.25)' : 'none'
-                  }}>
-                    <Briefcase size={18} color={!exp.end_date ? '#000' : 'var(--text-muted)'} strokeWidth={2} />
-                  </div>
-                </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+            {experiences.map((exp, idx) => {
+              const title = lang === "en" ? exp.title_en : exp.title_id;
+              const desc = lang === "en" ? exp.description_en : exp.description_id;
+              const start = formatDate(exp.start_date);
+              const end = exp.end_date
+                ? formatDate(exp.end_date)
+                : t.experience.present;
+              const isCurrent = !exp.end_date;
 
-                {/* Card — hover via CSS, not framer-motion */}
-                <div
-                  className="exp-card-perf"
+              return (
+                <m.div
+                  key={exp.id}
+                  initial={{ opacity: 0, y: 26, rotateX: 8 }}
+                  whileInView={{ opacity: 1, y: 0, rotateX: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{
+                    duration: 0.65,
+                    delay: idx * 0.06,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
                   style={{
-                    flex: 1,
-                    background: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: '14px',
-                    padding: '20px 24px',
-                    marginBottom: 8,
+                    display: "flex",
+                    gap: "clamp(12px, 3vw, 28px)",
+                    alignItems: "flex-start",
                   }}
                 >
-                  <div style={{ marginBottom: 10 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
-                      <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                        {title}
-                      </h3>
-                      <span style={{
-                        display: 'inline-flex', alignItems: 'center', gap: 5,
-                        fontSize: 12, 
-                        color: !exp.end_date ? '#000' : 'var(--text-secondary)',
-                        background: !exp.end_date ? 'linear-gradient(135deg, #10b981, #059669)' : 'var(--surface-2)',
-                        padding: '4px 12px', borderRadius: '9999px',
-                        whiteSpace: 'nowrap', fontWeight: 600,
-                        border: `1px solid ${!exp.end_date ? '#10b98130' : 'var(--border)'}`,
-                        boxShadow: !exp.end_date ? '0 2px 8px rgba(16,185,129,0.2)' : 'none'
-                      }}>
-                        <Calendar size={12} />
+                  {/* Node Marker */}
+                  <div style={{ flexShrink: 0, paddingTop: 20, position: "relative", zIndex: 2 }}>
+                    <div
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: "50%",
+                        background: isCurrent ? "var(--accent)" : "var(--surface)",
+                        border: `1.5px solid ${
+                          isCurrent ? "var(--accent)" : "var(--border-hover)"
+                        }`,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxShadow: "var(--shadow-sm)",
+                      }}
+                    >
+                      <Briefcase
+                        size={16}
+                        color={isCurrent ? "#06131c" : "var(--text-secondary)"}
+                      />
+                    </div>
+                  </div>
+
+                  {/* 3D Layered Depth Card */}
+                  <m.article
+                    whileHover={{ y: -4, rotateX: 1.5 }}
+                    transition={{ type: "spring", stiffness: 320, damping: 24 }}
+                    style={{
+                      flex: 1,
+                      background: "var(--surface)",
+                      border: `1px solid ${
+                        isCurrent
+                          ? "color-mix(in srgb, var(--accent) 34%, var(--border))"
+                          : "var(--border)"
+                      }`,
+                      borderRadius: 22,
+                      padding: "clamp(16px, 4vw, 28px)",
+                      boxShadow: "var(--shadow-sm)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        gap: 12,
+                        flexWrap: "wrap",
+                        marginBottom: 10,
+                      }}
+                    >
+                      <div>
+                        <h3
+                          className="font-serif-editorial"
+                          style={{
+                            fontSize: "clamp(19px, 2vw, 23px)",
+                            fontWeight: 700,
+                            color: "var(--text-primary)",
+                            marginBottom: 6,
+                          }}
+                        >
+                          {title}
+                        </h3>
+                        <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                          <span
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 6,
+                              fontSize: 13.5,
+                              fontWeight: 600,
+                              color: "var(--accent)",
+                            }}
+                          >
+                            {exp.company}
+                          </span>
+                          {exp.location && (
+                            <span
+                              style={{
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 5,
+                                fontSize: 13,
+                                color: "var(--text-muted)",
+                              }}
+                            >
+                              <MapPin size={12} />
+                              {exp.location}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <span
+                        className="font-mono-tech"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          padding: "5px 12px",
+                          borderRadius: 9999,
+                          background: isCurrent
+                            ? "var(--accent-light)"
+                            : "var(--surface-2)",
+                          color: isCurrent ? "var(--accent)" : "var(--text-secondary)",
+                          border: `1px solid ${
+                            isCurrent
+                              ? "color-mix(in srgb, var(--accent) 35%, transparent)"
+                              : "var(--border)"
+                          }`,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        <Calendar size={11} />
                         {start} — {end}
                       </span>
                     </div>
 
-                    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'var(--text-secondary)' }}>
-                        <Briefcase size={12} />{exp.company}
-                      </span>
-                      {exp.location && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, color: 'var(--text-muted)' }}>
-                          <MapPin size={12} />{exp.location}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <p style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.7 }}>{desc}</p>
-                </div>
-              </m.div>
-            )
-          })}
-        </m.div>
+                    <p
+                      style={{
+                        fontSize: 14.5,
+                        color: "var(--text-secondary)",
+                        lineHeight: 1.72,
+                        margin: 0,
+                      }}
+                    >
+                      {desc}
+                    </p>
+                  </m.article>
+                </m.div>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </section>
-  )
+  );
 }

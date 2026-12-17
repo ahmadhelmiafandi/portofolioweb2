@@ -1,110 +1,126 @@
-'use client'
+"use client";
 
-import Link from 'next/link'
-import { m } from 'framer-motion'
-import { Home, ArrowLeft, Search } from 'lucide-react'
-import { Navbar } from '@/components/Navbar'
-import { Footer } from '@/components/Footer'
+import Link from "next/link";
+import { m } from "framer-motion";
+import { Home, ArrowLeft } from "lucide-react";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
 
 export default function NotFound() {
   return (
     <>
       <Navbar />
-      <main style={{ 
-        minHeight: '100vh', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'center',
-        padding: '100px 24px',
-        background: 'var(--bg)',
-        position: 'relative',
-        overflow: 'hidden'
-      }}>
-        {/* Background blobs */}
-        <div style={{
-          position: 'absolute',
-          top: '20%',
-          left: '10%',
-          width: '300px',
-          height: '300px',
-          background: 'var(--accent-light)',
-          filter: 'blur(100px)',
-          borderRadius: '50%',
-          zIndex: 0,
-          opacity: 0.5
-        }} />
-        <div style={{
-          position: 'absolute',
-          bottom: '20%',
-          right: '10%',
-          width: '400px',
-          height: '400px',
-          background: 'var(--accent-2-light)',
-          filter: 'blur(100px)',
-          borderRadius: '50%',
-          zIndex: 0,
-          opacity: 0.3
-        }} />
-
-        <div style={{ position: 'relative', zIndex: 1, textAlign: 'center', maxWidth: '600px' }}>
+      <main
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: "120px 24px 80px",
+          background:
+            "linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 55%, var(--sky-bottom) 100%)",
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          style={{
+            position: "relative",
+            zIndex: 1,
+            textAlign: "center",
+            maxWidth: 580,
+          }}
+        >
           <m.div
-            initial={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: 0.55 }}
           >
-            <div style={{ 
-              fontSize: 'clamp(120px, 20vw, 180px)', 
-              fontWeight: '900', 
-              fontFamily: 'Syne, sans-serif',
-              lineHeight: 1,
-              background: 'linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              marginBottom: '20px'
-            }}>
+            <div
+              className="font-serif-editorial"
+              style={{
+                fontSize: "clamp(108px, 20vw, 172px)",
+                fontWeight: 700,
+                lineHeight: 0.95,
+                color: "#faf7ef",
+                letterSpacing: "-0.04em",
+                marginBottom: 18,
+                textShadow: "0 14px 40px rgba(6,15,32,0.35)",
+              }}
+            >
               404
             </div>
           </m.div>
 
-          <m.h2
-            initial={{ opacity: 0, y: 20 }}
+          <m.h1
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            style={{ fontSize: '28px', fontWeight: '800', fontFamily: 'Syne', marginBottom: '16px', color: 'var(--text-primary)' }}
+            transition={{ delay: 0.12 }}
+            className="font-serif-editorial"
+            style={{
+              fontSize: "clamp(26px, 4vw, 36px)",
+              fontWeight: 600,
+              marginBottom: 14,
+              color: "#faf7ef",
+            }}
           >
             Halaman Tidak Ditemukan
-          </m.h2>
+          </m.h1>
 
           <m.p
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            style={{ color: 'var(--text-secondary)', fontSize: '18px', lineHeight: '1.6', marginBottom: '40px' }}
+            transition={{ delay: 0.2 }}
+            style={{
+              color: "rgba(250, 247, 239, 0.82)",
+              fontSize: 16,
+              lineHeight: 1.68,
+              marginBottom: 34,
+            }}
           >
-            Oops! Sepertinya halaman yang Anda cari telah dipindahkan atau tidak pernah ada. 
-            Jangan khawatir, Anda bisa kembali ke tempat yang aman.
+            Oops! Halaman yang Anda cari tidak ditemukan atau telah dipindahkan.
+            Silakan kembali ke beranda.
           </m.p>
 
           <m.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4 }}
-            style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}
+            transition={{ delay: 0.28 }}
+            style={{
+              display: "flex",
+              gap: 12,
+              justifyContent: "center",
+              flexWrap: "wrap",
+            }}
           >
-            <Link href="/" className="btn-primary" style={{ padding: '14px 28px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <Home size={18} /> Kembali ke Beranda
+            <Link href="/" className="btn-pill-light">
+              <Home size={16} />
+              <span>Kembali ke Beranda</span>
             </Link>
-            <button 
-              onClick={() => window.history.back()} 
-              className="btn-secondary" 
-              style={{ padding: '14px 28px', display: 'flex', alignItems: 'center', gap: '10px' }}
+            <button
+              type="button"
+              onClick={() => window.history.back()}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "14px 24px",
+                borderRadius: 9999,
+                background: "rgba(10, 22, 40, 0.36)",
+                border: "1px solid rgba(255,255,255,0.28)",
+                color: "#faf7ef",
+                fontWeight: 600,
+                fontSize: 14,
+                cursor: "pointer",
+              }}
             >
-              <ArrowLeft size={18} /> Kembali Sebelumnya
+              <ArrowLeft size={16} />
+              <span>Halaman Sebelumnya</span>
             </button>
           </m.div>
         </div>
       </main>
       <Footer />
     </>
-  )
+  );
 }

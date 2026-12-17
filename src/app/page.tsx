@@ -1,66 +1,14 @@
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/sections/HeroSection";
+import { ProjectsSection } from "@/components/sections/ProjectsSection";
 import { AboutSection } from "@/components/sections/AboutSection";
 import { SkillsSection } from "@/components/sections/SkillsSection";
+import { ExperienceSection } from "@/components/sections/ExperienceSection";
+import { CertificatesSection } from "@/components/sections/CertificatesSection";
+import { ContactSection } from "@/components/sections/ContactSection";
 import { Footer } from "@/components/Footer";
-import { ScrollToTop } from "@/components/ScrollToTop";
+import { CurtainSheetShell } from "@/components/CurtainSheetShell";
 import { prisma } from "@/lib/prisma";
-import dynamicImport from "next/dynamic";
-
-function SectionPlaceholder() {
-  return (
-    <section className="section" aria-hidden="true">
-      <div
-        className="container"
-        style={{
-          minHeight: 280,
-          display: "grid",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <div
-          style={{
-            width: "100%",
-            maxWidth: 900,
-            minHeight: 180,
-            borderRadius: 28,
-            background: "rgba(255,255,255,0.04)",
-          }}
-        />
-      </div>
-    </section>
-  );
-}
-
-const ProjectsSection = dynamicImport(
-  () =>
-    import("@/components/sections/ProjectsSection").then((mod) => ({
-      default: mod.ProjectsSection,
-    })),
-  { loading: SectionPlaceholder },
-);
-const CertificatesSection = dynamicImport(
-  () =>
-    import("@/components/sections/CertificatesSection").then((mod) => ({
-      default: mod.CertificatesSection,
-    })),
-  { loading: SectionPlaceholder },
-);
-const ExperienceSection = dynamicImport(
-  () =>
-    import("@/components/sections/ExperienceSection").then((mod) => ({
-      default: mod.ExperienceSection,
-    })),
-  { loading: SectionPlaceholder },
-);
-const ContactSection = dynamicImport(
-  () =>
-    import("@/components/sections/ContactSection").then((mod) => ({
-      default: mod.ContactSection,
-    })),
-  { loading: SectionPlaceholder },
-);
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -137,32 +85,76 @@ export default async function HomePage() {
     certificates,
   } = await getPortfolioData();
 
+  // Compute dynamic career stats from Prisma records
+  const earliestYear = experiences.reduce<number>((min, exp) => {
+    const y = new Date(exp.start_date).getFullYear();
+    return Number.isFinite(y) && y < min ? y : min;
+  }, new Date().getFullYear() - 3);
+  const yearsExp = Math.max(1, new Date().getFullYear() - earliestYear);
+
+  const ownerName =
+    contact?.site_name ||
+    hero?.title_id ||
+    hero?.title_en ||
+    "Ahmad Helmi Afandi";
+
   return (
     <>
-      <Navbar hero={hero} contact={contact} />
+      <Navbar
+        hero={hero}
+        contact={contact}
+        avatarUrl={about?.image || hero?.image}
+      />
+
       <main>
+        {/* Opening Living 3D WebGL Atmosphere + Tactile 3D Builder Deck (Sticky) */}
         <HeroSection
           data={hero}
           socials={socials.length > 0 ? socials : null}
         />
-        <AboutSection data={about} />
-        <SkillsSection data={skills.length > 0 ? skills : null} />
-        <ProjectsSection
-          data={projects.length > 0 ? (projects as any) : null}
-        />
-        <CertificatesSection
-          data={certificates.length > 0 ? certificates : null}
-        />
-        <ExperienceSection
-          data={experiences.length > 0 ? (experiences as any) : null}
-        />
+
+        {/* Rounded Architectural Curtain Sheet sliding up over the Sticky Hero */}
+        <CurtainSheetShell>
+          {/* 01 / Selected Work — Large-Format 3D Spatial Showcase */}
+          <ProjectsSection data={projects.length > 0 ? projects : null} />
+
+          {/* 02 / A Little About Me — True 3D Interactive Flippable Lanyard Pass */}
+          <AboutSection
+            data={about}
+            ownerName={ownerName}
+            location={contact?.location || "Jepara, ID"}
+            badgeText={hero?.badge_en || hero?.badge_id || undefined}
+            cvUrl={hero?.cv_url}
+            stats={{
+              yearsExp,
+              projectsCount: projects.length,
+              certsCount: certificates.length,
+            }}
+          />
+
+          {/* 03 / Capabilities & Stack — 3D Tactile Mechanical Keycap Matrix */}
+          <SkillsSection data={skills.length > 0 ? skills : null} />
+
+          {/* 04 / Career Journey — 3D Depth Career Spine */}
+          <ExperienceSection
+            data={experiences.length > 0 ? experiences : null}
+          />
+
+          {/* 05 / Verified Credentials — 3D Iridescent Foil Cards */}
+          <CertificatesSection
+            data={certificates.length > 0 ? certificates : null}
+          />
+        </CurtainSheetShell>
+
+        {/* 06 / Atmospheric Horizon Bookend Contact & Editorial Footer */}
         <ContactSection
           contact={contact}
           socials={socials.length > 0 ? socials : null}
+          cvUrl={hero?.cv_url}
         />
       </main>
+
       <Footer contact={contact} hero={hero} />
-      <ScrollToTop />
     </>
   );
 }

@@ -1,30 +1,49 @@
 "use client";
 
-import { m, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import { useEffect, useState, useRef, useMemo } from "react";
+import dynamic from "next/dynamic";
+import { m, AnimatePresence } from "framer-motion";
+import { useTheme } from "@/components/Providers";
 import { useLang } from "@/contexts/LangContext";
-import {
-  ArrowRight,
-  Download,
-  Link2,
-  Mail,
-  MessageCircle,
-  Phone,
-  Globe,
-} from "lucide-react";
-import {
-  Github,
-  Linkedin,
-  Instagram,
-  Twitter,
-  Facebook,
-  Youtube,
-  Twitch,
-  Whatsapp,
-} from "@/components/icons/BrandIcons";
-import { useEffect, useState, useRef, useCallback, useMemo } from "react";
-import { useMotionPreferences } from "@/lib/useReducedMotion";
-import Image from 'next/image'
-import "@/app/hero.css";
+import { ArrowDown, Download } from "lucide-react";
+
+const HeroAtmosphereCanvas = dynamic(
+  () =>
+    import("@/components/three/HeroAtmosphereCanvas").then(
+      (mod) => mod.HeroAtmosphereCanvas
+    ),
+  { ssr: false }
+);
+
+const BuilderDeck3D = dynamic(
+  () =>
+    import("@/components/three/BuilderDeck3D").then(
+      (mod) => mod.BuilderDeck3D
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        style={{
+          height: 185,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <div
+          style={{
+            width: 300,
+            height: 82,
+            borderRadius: 999,
+            background: "rgba(250, 247, 239, 0.16)",
+            border: "1px solid rgba(255,255,255,0.22)",
+          }}
+        />
+      </div>
+    ),
+  }
+);
 
 interface HeroData {
   title_en: string;
@@ -47,403 +66,234 @@ interface Social {
 }
 
 const DEFAULT_HERO: HeroData = {
-  title_en: "Helmi Afandi",
-  title_id: "Helmi Afandi",
-  subtitle_en: "Full-Stack Developer & UI Engineer",
-  subtitle_id: "Full-Stack Developer & UI Engineer",
-  cta_en: "View My Work",
-  cta_id: "Lihat Karya Saya",
-  badge_en: "Available for Freelance",
-  badge_id: "Tersedia untuk Freelance",
+  title_en: "Ahmad Helmi Afandi",
+  title_id: "Ahmad Helmi Afandi",
+  subtitle_en: "Full-Stack Web Developer · Next.js, PWA & POS Systems",
+  subtitle_id: "Full-Stack Web Developer · Next.js, PWA & Sistem POS",
+  cta_en: "Explore Work",
+  cta_id: "Lihat Karya",
+  badge_en: "Available for work",
+  badge_id: "Tersedia untuk proyek",
 };
 
-function TypewriterText({
+function KineticWord({
   text,
-  speed = 35,
-  delay = 0,
+  accentOnHover = true,
 }: {
   text: string;
-  speed?: number;
-  delay?: number;
+  accentOnHover?: boolean;
 }) {
-  const containerRef = useRef<HTMLSpanElement>(null);
-  const cursorRef = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    const cursor = cursorRef.current;
-    if (!container) return;
-
-    container.textContent = "";
-    if (cursor) cursor.style.display = "inline-block";
-
-    let index = 0;
-    let intervalId: any = null;
-
-    const timerId = setTimeout(() => {
-      intervalId = setInterval(() => {
-        index += 1;
-        container.textContent = text.slice(0, index);
-        if (index >= text.length) {
-          clearInterval(intervalId);
-          if (cursor) cursor.style.display = "none";
-        }
-      }, speed);
-    }, delay);
-
-    return () => {
-      clearTimeout(timerId);
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [text, speed, delay]);
-
   return (
-    <span>
-      <span ref={containerRef} />
-      <span ref={cursorRef} className="hero-typewriter-cursor" />
+    <span className="kinetic-word" aria-label={text}>
+      {text.split("").map((char, idx) => {
+        if (char === " ") {
+          return (
+            <span key={idx} style={{ display: "inline-block", width: "0.28em" }}>
+              &nbsp;
+            </span>
+          );
+        }
+        const tilt = idx % 2 === 0 ? -9 : 9;
+        return (
+          <m.span
+            key={`${char}-${idx}`}
+            aria-hidden="true"
+            className="kinetic-letter"
+            whileHover={
+              accentOnHover
+                ? {
+                    y: -9,
+                    rotateZ: tilt,
+                    scale: 1.08,
+                    color: "var(--celestial-accent)",
+                  }
+                : undefined
+            }
+            transition={{ type: "spring", stiffness: 420, damping: 20 }}
+          >
+            {char}
+          </m.span>
+        );
+      })}
     </span>
   );
 }
 
-const HERO_ICON_MAP: Record<string, React.ElementType> = {
-  github: Github,
-  linkedin: Linkedin,
-  instagram: Instagram,
-  twitter: Twitter,
-  x: Twitter,
-  facebook: Facebook,
-  youtube: Youtube,
-  whatsapp: Whatsapp,
-  twitch: Twitch,
-  mail: Mail,
-  phone: Phone,
-  globe: Globe,
-  link: Link2,
-  dribbble: Globe,
-  behance: Globe,
-};
-
-const formatLink = (url: string | null | undefined) => {
-  if (!url) return "#";
-  if (
-    url.startsWith("http://") ||
-    url.startsWith("https://") ||
-    url.startsWith("/")
-  )
-    return url;
-  return `https://${url}`;
-};
-
 export function HeroSection({
   data,
-  socials,
 }: {
   data?: HeroData | null;
   socials?: Social[] | null;
 }) {
-  const { lang } = useLang();
-  const { prefersReducedMotion, isMobile } = useMotionPreferences();
+  const { theme } = useTheme();
+  const { lang, t } = useLang();
   const hero = data || DEFAULT_HERO;
-  const name = lang === "en" ? hero.title_en : hero.title_id;
-  const subtitleText = lang === "en" ? hero.subtitle_en : hero.subtitle_id;
-  const role =
-    subtitleText && subtitleText.length <= 60
-      ? subtitleText
-      : lang === "en"
-        ? "Full-Stack Developer & UI Engineer"
-        : "Full-Stack Developer & UI Engineer";
-  const descriptionText =
-    subtitleText ||
-    (lang === "en"
-      ? "Full-Stack Developer specialized in crafting elegant, high-performance web applications with modern technologies."
-      : "Full-Stack Developer yang berfokus pada pembuatan aplikasi web elegan dan berkinerja tinggi dengan teknologi modern.");
-  const badge = lang === "en" ? (hero.badge_en || "HELLO, I'M") : (hero.badge_id || "HALO SAYA");
-  const imageUrl = hero.image || "/uploads/hero-cutout.png";
-  const { firstTitle, secondTitle } = useMemo(() => {
-    const titleWords = name.trim().split(/\s+/);
-    const firstTitle = titleWords[0] || name;
-    const secondTitle = titleWords.slice(1).join(" ");
-    return { firstTitle, secondTitle };
-  }, [name]);
 
-  // Animation durations — shorter on mobile, none on reduced-motion
-  const dur = prefersReducedMotion ? 0 : isMobile ? 0.4 : undefined;
-
-  // --- Viewport & tab visibility: pause infinite animations when off-screen or tab inactive ---
-  const sectionRef = useRef<HTMLElement>(null);
-  const [isInView, setIsInView] = useState(true); // hero starts in view
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [verbIdx, setVerbIdx] = useState(0);
+  // CRITICAL PERF FIX: sticky Hero inside <main> never leaves IntersectionObserver!
+  // Track actual scrollY against viewport height so Hero WebGL pauses at 0% GPU the instant the curtain covers it!
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
   const [isTabActive, setIsTabActive] = useState(true);
 
+  const verbs = t.hero.verbs;
+
   useEffect(() => {
-    const section = sectionRef.current;
-    if (!section) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsInView(entry.isIntersecting),
-      { threshold: 0 }
-    );
-    observer.observe(section);
-    return () => observer.disconnect();
+    if (!isHeroVisible || !isTabActive) return;
+    const interval = window.setInterval(() => {
+      setVerbIdx((prev) => (prev + 1) % verbs.length);
+    }, 3200);
+    return () => window.clearInterval(interval);
+  }, [verbs.length, isHeroVisible, isTabActive]);
+
+  useEffect(() => {
+    let rafId = 0;
+    const syncScroll = () => {
+      rafId = 0;
+      const vh = Math.max(window.innerHeight, 1);
+      const y = window.scrollY;
+      const visible = y < vh * 1.08;
+      setIsHeroVisible((prev) => (prev === visible ? prev : visible));
+
+      // Zero-React-render GPU transform for smooth sticky depth recede
+      const content = contentRef.current;
+      if (content && visible) {
+        const p = Math.min(1, Math.max(0, y / vh));
+        const sc = 1 - p * 0.07;
+        const ty = -p * 42;
+        const op = 1 - p * 0.6;
+        content.style.transform = `translate3d(0, ${ty}px, 0) scale(${sc})`;
+        content.style.opacity = String(op);
+      }
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(syncScroll);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    syncScroll();
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   useEffect(() => {
-    const onVisibility = () => setIsTabActive(!document.hidden);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
+    const onVis = () => setIsTabActive(!document.hidden);
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
   }, []);
 
-  const shouldAnimate = isInView && isTabActive && !prefersReducedMotion;
+  const ownerName = useMemo(() => {
+    const raw = lang === "en" ? hero.title_en : hero.title_id;
+    return (raw || "AHMAD HELMI AFANDI").toUpperCase();
+  }, [hero.title_en, hero.title_id, lang]);
 
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
-  const rawYPortrait = useTransform(scrollYProgress, [0, 1], [0, -40]);
-  const rawYText = useTransform(scrollYProgress, [0, 1], [0, -80]);
-
-  const yPortraitVal = shouldAnimate && !isMobile ? rawYPortrait : 0;
-  const yTextVal = shouldAnimate && !isMobile ? rawYText : 0;
-
-  const heroSocials = useMemo(() =>
-    socials && socials.length > 0
-      ? socials.map((s) => {
-          const iconKey = (s.icon || s.name || "").toLowerCase();
-          const Icon = HERO_ICON_MAP[iconKey] || Link2;
-          return { icon: Icon, label: s.name, href: formatLink(s.link) };
-        })
-      : [
-          { icon: Github, label: "GitHub", href: "#" },
-          { icon: Linkedin, label: "LinkedIn", href: "#" },
-          { icon: Instagram, label: "Instagram", href: "#" },
-        ],
-    [socials]
-  );
+  const active3D = isHeroVisible && isTabActive;
+  const activeVerb = verbs[verbIdx] || verbs[0];
 
   return (
-    <>
-      <section id="home" className="hero-editorial" aria-label="Hero" ref={sectionRef}>
+    <section
+      id="home"
+      aria-label="Hero"
+      className="hero-atmosphere-stage"
+      style={{
+        // Hide compositing completely once fully buried behind curtain-sheet -> massive GPU win!
+        visibility: isHeroVisible ? "visible" : "hidden",
+      }}
+    >
+      {/* Living 3D Tropical Beach Horizon + Sun/Moon Arc */}
+      <HeroAtmosphereCanvas theme={theme} active={active3D} variant="hero" />
 
-        
-        {/* Decorative elements */}
-        <div className="hero-ambient-glow" />
-        <div className="hero-noise" />
-        <div className="hero-corner-mark hero-corner-tl" />
-        <div className="hero-corner-mark hero-corner-br" />
+      {/* Subtle atmospheric vignette for headline legibility */}
+      <div className="hero-atmosphere-vignette" aria-hidden="true" />
 
+      {/* Centered Editorial Composition */}
+      <div ref={contentRef} className="hero-stage-content">
+        {/* Micro-Mono Kicker */}
+        <m.div
+          className="hero-eyebrow"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <span className="hero-eyebrow-dot" />
+          <span>
+            {t.hero.kicker} {ownerName}
+          </span>
+        </m.div>
 
+        {/* Giant Editorial Kinetic Serif Headline */}
+        <m.h1
+          className="hero-editorial-headline"
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <span className="hero-headline-line">
+            <KineticWord text={t.hero.prefix} />
+          </span>
 
-
-
-        {/* Main content composition */}
-        <div className="hero-composition">
-          <m.div className="hero-title-block" style={{ y: yTextVal }}>
-            {/* Kicker row */}
-            <div className="hero-kicker-row">
-              <span className="hero-kicker-text">{badge}</span>
-              <div className="hero-kicker-line" />
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="var(--hero-accent)"
-                style={{ flexShrink: 0 }}
+          <span className="hero-headline-line hero-verb-slot">
+            <AnimatePresence mode="wait">
+              <m.span
+                key={`${lang}-${activeVerb}`}
+                initial={{ opacity: 0, y: 22, rotateX: -30 }}
+                animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                exit={{ opacity: 0, y: -20, rotateX: 30 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                style={{
+                  display: "inline-block",
+                  transformOrigin: "center bottom",
+                }}
               >
-                <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
-              </svg>
-            </div>
+                <KineticWord text={activeVerb} />
+              </m.span>
+            </AnimatePresence>
+          </span>
+        </m.h1>
 
-            {/* Giant overlapping name */}
-            <h1 className="hero-giant-name">
-              <span className="hero-name-first">{firstTitle}</span>
-              <span className="hero-name-second-wrap">
-                <span className="hero-name-line">{secondTitle}</span>
-                {/* Brush underline */}
-                <svg
-                  className="hero-brush-underline"
-                  viewBox="0 0 500 20"
-                  preserveAspectRatio="none"
-                >
-                  <m.path
-                    d="M5 6 C 150 20, 350 -4, 495 10"
-                    stroke="var(--hero-accent)"
-                    fill="none"
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    initial={{ pathLength: 0, opacity: 0 }}
-                    animate={{ pathLength: 1, opacity: 1 }}
-                    transition={{ duration: dur ?? 1, delay: 0.8, ease: "easeOut" }}
-                  />
-                  <m.path
-                    d="M15 12 C 120 22, 320 0, 480 14"
-                    stroke="var(--hero-accent)"
-                    fill="none"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    style={{ opacity: 0.5 }}
-                    initial={{ pathLength: 0, opacity: 0 }}
-                    animate={{ pathLength: 1, opacity: 0.5 }}
-                    transition={{ duration: dur ?? 0.8, delay: 1.1, ease: "easeOut" }}
-                  />
-                </svg>
-              </span>
-            </h1>
-            {/* Meta: role tag, description, CTAs, socials */}
-            <div
-              className="hero-meta"
-              style={{ position: 'relative', zIndex: 40 }}
+        {/* Unified 3D Interactive Studio Radio (Fake Plastic Trees — Radiohead) */}
+        <m.div
+          className="hero-deck-wrap"
+          initial={{ opacity: 0, y: 20, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.75, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <BuilderDeck3D theme={theme} lang={lang} active={active3D} />
+          <p className="hero-deck-caption">{t.hero.deck_caption}</p>
+        </m.div>
+
+        {/* Subtle Secondary Quick Links */}
+        <m.div
+          className="hero-bottom-links"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.6, delay: 0.3 }}
+        >
+          <a href="#projects" className="hero-ghost-link">
+            <span>
+              {lang === "en"
+                ? hero.cta_en || t.hero.cta_primary
+                : hero.cta_id || t.hero.cta_primary}
+            </span>
+            <ArrowDown size={13} />
+          </a>
+
+          {hero.cv_url && (
+            <a
+              href={hero.cv_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hero-ghost-link"
             >
-              <div className="hero-role-tag">
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  style={{ flexShrink: 0 }}
-                >
-                  <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
-                </svg>
-                {role}
-              </div>
-
-              <div className="hero-desc-block">
-                <p className="hero-desc-text">
-                  <TypewriterText
-                    text={descriptionText}
-                    speed={30}
-                    delay={1000}
-                  />
-                </p>
-              </div>
-
-              <div className="hero-actions">
-                <a href="#projects" className="hero-btn-primary">
-                  {lang === "en" ? hero.cta_en : hero.cta_id}
-                  <ArrowRight size={15} />
-                </a>
-                {hero.cv_url && (
-                  <a
-                    href={hero.cv_url}
-                    className="hero-btn-secondary"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Download size={15} />
-                    {lang === "en" ? "Download CV" : "Unduh CV"}
-                  </a>
-                )}
-              </div>
-
-
-              <div className="hero-socials">
-                {heroSocials.map((s) => (
-                  <a
-                    className="hero-social-link"
-                    key={s.label}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={s.label}
-                  >
-                    <s.icon size={17} />
-                  </a>
-                ))}
-              </div>
-            </div>
-          </m.div>
-
-          {/* Portrait – absolutely positioned to overlap the text */}
-          <div className="hero-portrait-container">
-            <m.div style={{ y: yPortraitVal, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: '100%', width: '100%', position: 'relative' }}>
-              
-              {/* Aspect Ratio Wrapper matching the portrait image dimensions */}
-              <div className="hero-portrait-wrapper" style={{ position: 'relative', height: '100%', aspectRatio: '720/960', maxWidth: '100%', display: 'flex', alignItems: 'flex-end', pointerEvents: 'none' }}>
-                
-                {/* Cyan glow behind portrait body */}
-                <div className="hero-portrait-glow" />
-
-                {/* The portrait image — explicit dimensions to prevent CLS */}
-                <Image
-                  className="hero-portrait-img"
-                  src={imageUrl}
-                  alt={name}
-                  width={720}
-                  height={960}
-                  priority
-                  fetchPriority="high"
-                  decoding="async"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 720px"
-                  draggable={false}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain', pointerEvents: 'none' }}
-                />
-
-                {/* Floating Glass Stats Card near head/shoulder */}
-                <div className="hero-stats-card-container">
-                  <m.div
-                    className="hero-stats-card"
-                    initial={{ scale: 0.94, y: 10 }}
-                    animate={{
-                      scale: 1,
-                      y: shouldAnimate ? [0, -10, 0] : 0,
-                    }}
-                    transition={{
-                      scale: { duration: 0.65, delay: 0.8, ease: [0.33, 1, 0.68, 1] },
-                      y: shouldAnimate
-                        ? {
-                            repeat: Infinity,
-                            duration: 4.5,
-                            ease: "easeInOut",
-                            delay: 1.4,
-                          }
-                        : { duration: 0 },
-                    }}
-                  >
-                    {/* Glassmorphism Background with clipped bottom-left corner */}
-                    <div className="hero-stats-card-bg" />
-
-                    {/* Speech Bubble Tail SVG */}
-                    <svg
-                      className="hero-stats-card-tail-svg"
-                      width="40"
-                      height="40"
-                      viewBox="0 0 40 40"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      style={{
-                        position: 'absolute',
-                        bottom: '-20px',
-                        left: '-20px',
-                        pointerEvents: 'none',
-                        zIndex: 3,
-                      }}
-                    >
-                      {/* Tail Background Fill (closed with diagonal line) */}
-                      <path
-                        d="M 20.75,3.25 C 20.75,15 12,28 4,36 C 12,34 26,19.25 36.75,19.25 Z"
-                        fill="var(--bubble-bg)"
-                      />
-                      {/* Tail Glowing Border Stroke (no diagonal line) */}
-                      <path
-                        d="M 20.75,3.25 C 20.75,15 12,28 4,36 C 12,34 26,19.25 36.75,19.25"
-                        stroke="var(--bubble-border)"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-
-                    {/* Content */}
-                    <div className="hero-stats-info" style={{ display: 'flex', alignItems: 'center', gap: 8, position: 'relative', zIndex: 4 }}>
-                      <div className="hero-status-dot" style={{ width: 10, height: 10, flexShrink: 0 }} />
-                      <span className="hero-stats-number" style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--text-primary)', lineHeight: 1 }}>
-                        {lang === "en" ? "Open to Work" : "Terbuka untuk Kerja"}
-                      </span>
-                    </div>
-                  </m.div>
-                </div>
-              </div>
-            </m.div>
-          </div>
-        </div>
-      </section>
-    </>
+              <Download size={13} />
+              <span>{t.hero.cta_secondary}</span>
+            </a>
+          )}
+        </m.div>
+      </div>
+    </section>
   );
 }

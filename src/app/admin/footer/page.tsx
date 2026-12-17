@@ -69,7 +69,7 @@ export default function AdminFooterPage() {
                 className="input"
                 value={data.footer_copy}
                 onChange={e => setData({ ...data, footer_copy: e.target.value })}
-                placeholder="© 2026 Helmi. Hak cipta dilindungi."
+                placeholder="© 2026 Helmi. Dibuat sambil Push Immo."
               />
               <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Ditampilkan saat mode bahasa Indonesia</p>
             </div>
@@ -79,7 +79,7 @@ export default function AdminFooterPage() {
                 className="input"
                 value={data.footer_made}
                 onChange={e => setData({ ...data, footer_made: e.target.value })}
-                placeholder="© 2026 Helmi. All rights reserved."
+                placeholder="© 2026 Helmi. Dibuat sambil Push Immo."
               />
               <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>Displayed when language is set to English</p>
             </div>
